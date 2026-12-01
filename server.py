@@ -20,6 +20,7 @@ import docx
 import pypdfium2 as pdfium
 import requests
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -233,7 +234,11 @@ def find_doc(docs: list[dict], document: str) -> dict | None:
 
 
 # ───────────── الأدوات ─────────────
-@mcp.tool()
+# كل الأدوات للقراءة فقط: لا تعدّل ولا تحذف شيئاً، ولا تتصل بأي خدمة غير مجلد الوثائق.
+# هذه العلامات تقرأها تطبيقات الذكاء الاصطناعي (Claude وChatGPT وغيرها) لتحديد الصلاحيات.
+READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+
+@mcp.tool(title="عرض وثائق المكتبة", annotations=READ_ONLY)
 def list_documents(category: str = "") -> list[dict] | str:
     """
     يعرض كل الوثائق المتاحة في المكتبة مع تصنيفها (مثل: الأدلة العامة، الجمعيات الصغيرة، الجمعيات الكبيرة...).
@@ -255,7 +260,7 @@ def list_documents(category: str = "") -> list[dict] | str:
     return out
 
 
-@mcp.tool()
+@mcp.tool(title="البحث في الوثائق", annotations=READ_ONLY)
 def search_documents(query: str, category: str = "", max_results: int = 8) -> list[dict] | str:
     """
     يبحث داخل نصوص كل الوثائق ويرجّع أكثر المقاطع صلة مع اسم الوثيقة ورقم الصفحة والرابط.
@@ -306,7 +311,7 @@ def search_documents(query: str, category: str = "", max_results: int = 8) -> li
     return results or "ما لقيت نتائج. جرّب كلمات أخرى أو مرادفات."
 
 
-@mcp.tool()
+@mcp.tool(title="قراءة وثيقة", annotations=READ_ONLY)
 def read_document(document: str, from_page: int = 1, to_page: int = 0) -> dict | str:
     """
     يقرأ نص وثيقة كاملة أو صفحات محددة منها.
